@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews each pull request. Its review is advice only: a maintainer reads every diff and merges by hand.
+# It also reads AGENTS.md and CONTRIBUTING.md (see knowledge_base) as the project's rules.
+language: en-US
+tone_instructions: Be brief, plain and friendly. Many authors are first-time contributors, so say why something matters and how to fix it.
+early_access: false
+
+reviews:
+  profile: chill
+  auto_approvals:
+    enabled: false # never approve or request changes on its own
+  high_level_summary_in_walkthrough: true # keep the summary in the bot's comment, not in the author's description
+  in_progress_fortune: false
+  sequence_diagrams: false
+  suggested_reviewers: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!package-lock.json"
+    - "!prebuilt/**"
+    - "!public/vendor/**"
+    - "!public/java-harness.jar"
+    - "!**/*.png"
+    - "!dist/**"
+  path_instructions:
+    - path: "src/runners/**"
+      instructions: >-
+        User code is untrusted and runs on the site's origin. Flag any change that weakens lockdown()
+        (src/runners/lockdown.ts) or gives user code a new way to reach localStorage, Cache Storage, IndexedDB,
+        other workers or the page. Each run must keep its time limit and output limit.
+    - path: "public/sw.js"
+      instructions: >-
+        The service worker makes the site work offline. Flag changes that let anything other than the service worker's
+        own same-origin fetches write to the cache, or that change which requests are served cache-first.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Never use pull_request_target, and never check out or run pull request code with a write token or secrets.
+        Never put issue or pull request text (titles, bodies, branch names) directly into run: steps; pass it through env.
+        Keep permissions to the minimum the job needs.
+    - path: "package.json"
+      instructions: >-
+        Flag every new or removed dependency, every version range change, and any new lifecycle script
+        (preinstall, install, postinstall, prepare). The project avoids a new dependency when a few lines of code do the job.
+    - path: "tests/**"
+      instructions: >-
+        Playwright end-to-end tests in Chromium. Prefer role-based locators and web-first assertions that wait,
+        over fixed timeouts.
+
+chat:
+  art: false
+
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - AGENTS.md
+      - CONTRIBUTING.md
+
+issue_enrichment:
+  planning:
+    auto_planning:
+      enabled: false # no bot plans on issues unless someone asks
