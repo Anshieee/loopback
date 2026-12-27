@@ -604,3 +604,21 @@ test('on a phone, Run turns into Stop in the run bar, and Jump to line opens the
   await expect(page.locator('.cm-content')).toBeVisible()
   await expect(page.locator('.cm-content')).toBeFocused()
 })
+
+test('running code or tests exits Zen mode on desktop so results are visible', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, 'js', PROGRAMS.js.good, [{ input: '1 2\n', expected: '3\n' }])
+  await page.locator('#zen-toggle').click()
+  await expect(page.locator('.workbench')).toHaveAttribute('data-zen', 'true')
+  await page.keyboard.press('Control+Enter')
+  await expect(page.locator('.workbench')).toHaveAttribute('data-zen', 'false')
+  await expect(page.locator('#stdout')).toBeVisible()
+  await expect(page.locator('#stdout')).toHaveText('5\n')
+
+  await page.locator('#zen-toggle').click()
+  await expect(page.locator('.workbench')).toHaveAttribute('data-zen', 'true')
+  await page.keyboard.press('Control+Shift+Enter')
+  await expect(page.locator('.workbench')).toHaveAttribute('data-zen', 'false')
+  await expect(verdict(page, 0)).toBeVisible()
+  await expect(verdict(page, 0)).toHaveText('Accepted')
+})
