@@ -604,3 +604,13 @@ test('on a phone, Run turns into Stop in the run bar, and Jump to line opens the
   await expect(page.locator('.cm-content')).toBeVisible()
   await expect(page.locator('.cm-content')).toBeFocused()
 })
+
+test('on a Mac, tooltips and command palette labels use ⌘ instead of Ctrl', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgentData', { value: { platform: 'macOS' }, configurable: true })
+  })
+  await open(page, 'js', PROGRAMS.js.good, [])
+  await expect(page.locator('#run')).toHaveAttribute('title', 'Compile and run (⌘ + Enter)')
+  await page.locator('#cmd-trigger').click()
+  await expect(page.getByRole('option', { name: 'Run with Standard Input (⌘ + Enter)' })).toBeVisible()
+})
