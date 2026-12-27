@@ -154,6 +154,10 @@ kbd { font: 12px var(--font-code); color: var(--muted); }
 .bulk-actions { display: flex; justify-content: flex-end; gap: 8px; }
 #no-tests { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
 
+#jump-error {
+  margin-bottom: 6px;
+}
+
 #compile-error {
   margin: 0 0 14px;
   padding: 10px 12px;
