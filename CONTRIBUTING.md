@@ -2,6 +2,8 @@
 
 Thanks for helping. loopback is a static site: every compiler and interpreter runs in the browser, so there is no server code to set up.
 
+Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Pick an issue
 
 1. Find an open issue. [`good first issue`](https://github.com/shwetankg07/loopback/labels/good%20first%20issue) ones are small and name the files to change. [`help wanted`](https://github.com/shwetankg07/loopback/labels/help%20wanted) ones are bigger.
