@@ -17,10 +17,11 @@ import { ruby } from '@codemirror/legacy-modes/mode/ruby'
 import { canStop, prepare, stop, type Lang, type Prepared, type RunResult } from './run.ts'
 import { onCompilerDownload } from './runners/cpp.ts'
 import { decodeShare, encodeShare, normalize, sameOutput, type Verdict } from './judge.ts'
+import { parseBulkSamples } from './samples.ts'
 import { inject } from '@vercel/analytics'
 
 type Test = { input: string; expected: string }
-type Outcome = { verdict: Verdict | 'ran' | 'running' | 'stopped'; result?: RunResult }
+type Outcome = { verdict: Verdict | 'ran' | 'running' | 'stopped'; result?: RunResult; expected?: string }
 
 const NAMES: Record<Lang, string> = {
   cpp: 'C++', c: 'C', java: 'Java', python: 'Python', js: 'JavaScript', ts: 'TypeScript', go: 'Go', ruby: 'Ruby', php: 'PHP',
@@ -118,6 +119,7 @@ let stdin: string = load('stdin', '2 3\n')
 let tests: Test[] = load('tests', [])
 let outcomes: (Outcome | undefined)[] = []
 let cache: { key: string; prepared: Prepared } | undefined
+let lastRun: { input: string; stdout: string } | null = null
 let busy = false
 let activeRunLang: Lang | undefined
 let runSeq = 0
@@ -211,6 +213,7 @@ function setLang(next: Lang) {
   view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: code[lang] }, effects: language.reconfigure(languageFor(lang)) })
   langSelect.value = lang
   outcomes = []
+  lastRun = null
   compileErrorEl.hidden = true
   showRun()
   renderTests()
@@ -280,6 +283,7 @@ function showRun(o?: Outcome) {
   $('#run-time').textContent = o ? timeText(o) : ''
   $('#stdout').textContent = o?.result?.stdout ?? ''
   $('#download-output').hidden = !o?.result?.stdout
+  $('#save-to-tests').hidden = !lastRun
   $('#stderr').textContent = o?.result?.stderr ?? ''
 }
 
@@ -297,7 +301,7 @@ function showOutcome(i: number, o: Outcome) {
   li.querySelector('.stderr')!.textContent = o.result.stderr
   const diff = li.querySelector<HTMLElement>('.diff')!
   diff.hidden = o.verdict !== 'WA'
-  if (o.verdict === 'WA') diff.textContent = firstDifference(tests[i].expected, o.result.stdout)
+  if (o.verdict === 'WA') diff.textContent = firstDifference(o.expected ?? tests[i].expected, o.result.stdout)
 }
 
 function verdictOf(r: RunResult, expected: string): Outcome['verdict'] {
@@ -371,7 +375,9 @@ async function runCode() {
   setBusy(true, runLang)
   setStatus('')
   compileErrorEl.hidden = true
+  lastRun = null
   showRun({ verdict: 'running' })
+  const runStdin = stdin
   try {
     const prepared = await compile(runLang, code[runLang], seq)
     if ('stopped' in prepared || seq !== runSeq || stopRequested) {
@@ -382,13 +388,15 @@ async function runCode() {
       compileErrorEl.hidden = false
       return showRun({ verdict: 'CE' })
     }
-    const r = await prepared.run(stdin, TIME_LIMIT[runLang])
+    const r = await prepared.run(runStdin, TIME_LIMIT[runLang])
     if (r.status === 'stopped' || seq !== runSeq || stopRequested) {
       setStatus('Stopped.')
       return showRun({ verdict: 'stopped' })
     }
+    if (r.status === 'ok') lastRun = { input: runStdin, stdout: r.stdout }
     showRun({ verdict: verdictOf(r, ''), result: r })
   } catch (e) {
+    lastRun = null
     showRun()
     crashed(runLang, e)
   } finally {
@@ -404,7 +412,8 @@ async function runTests(indices = tests.map((_, i) => i)) {
   setBusy(true, runLang)
   setStatus('')
   compileErrorEl.hidden = true
-  for (const i of indices) showOutcome(i, { verdict: 'running' })
+  const snapshot = indices.map((i) => ({ i, input: tests[i].input, expected: tests[i].expected }))
+  for (const tc of snapshot) showOutcome(tc.i, { verdict: 'running' })
   try {
     const prepared = await compile(runLang, code[runLang], seq)
     if ('stopped' in prepared || seq !== runSeq || stopRequested) {
@@ -414,26 +423,26 @@ async function runTests(indices = tests.map((_, i) => i)) {
     }
     if ('compileError' in prepared) {
       compileErrorEl.hidden = false
-      for (const i of indices) showOutcome(i, { verdict: 'CE' })
+      for (const tc of snapshot) showOutcome(tc.i, { verdict: 'CE' })
       return
     }
-    for (const i of indices) {
-      const r = await prepared.run(tests[i].input, TIME_LIMIT[runLang])
+    for (const tc of snapshot) {
+      const r = await prepared.run(tc.input, TIME_LIMIT[runLang])
       if (r.status === 'stopped' || seq !== runSeq || stopRequested) {
-        showOutcome(i, { verdict: 'stopped' })
-        for (const j of indices) if (outcomes[j]?.verdict === 'running') outcomes[j] = undefined
+        showOutcome(tc.i, { verdict: 'stopped' })
+        for (const t of snapshot) if (outcomes[t.i]?.verdict === 'running') outcomes[t.i] = undefined
         renderTests()
         setStatus('Stopped.')
         return
       }
-      showOutcome(i, { verdict: verdictOf(r, tests[i].expected), result: r })
+      showOutcome(tc.i, { verdict: verdictOf(r, tc.expected), result: r, expected: tc.expected })
     }
-    const judged = indices.filter((i) => tests[i].expected.trim())
-    const accepted = judged.filter((i) => outcomes[i]?.verdict === 'AC').length
-    const ran = indices.length === 1 ? 'Ran 1 test' : `Ran ${indices.length} tests`
+    const judged = snapshot.filter((tc) => tc.expected.trim())
+    const accepted = judged.filter((tc) => outcomes[tc.i]?.verdict === 'AC').length
+    const ran = snapshot.length === 1 ? 'Ran 1 test' : `Ran ${snapshot.length} tests`
     setStatus(judged.length ? `${ran}. ${accepted} of ${judged.length} accepted.` : `${ran}. Add expected output to check answers.`)
   } catch (e) {
-    for (const i of indices) if (outcomes[i]?.verdict === 'running') outcomes[i] = undefined
+    for (const tc of snapshot) if (outcomes[tc.i]?.verdict === 'running') outcomes[tc.i] = undefined
     renderTests()
     crashed(runLang, e)
   } finally {
@@ -485,6 +494,36 @@ $('#download-output').onclick = () => {
   const url = URL.createObjectURL(new Blob([$('#stdout').textContent ?? ''], { type: 'text/plain' }))
   Object.assign(document.createElement('a'), { href: url, download: 'output.txt' }).click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+$('#save-to-tests').onclick = () => {
+  if (!lastRun) return
+  tests.push({ input: lastRun.input, expected: lastRun.stdout })
+  const saved = save('tests', tests)
+  renderTests()
+  setStatus(saved
+    ? `Saved run as Test ${tests.length}.`
+    : `Saved run as Test ${tests.length}. Too large to keep after a reload.`)
+}
+
+const bulkPanelEl = $('#bulk-panel')
+const bulkInputEl = $<HTMLTextAreaElement>('#bulk-input')
+$('#toggle-bulk').onclick = () => {
+  bulkPanelEl.hidden = !bulkPanelEl.hidden
+  if (!bulkPanelEl.hidden) bulkInputEl.focus()
+}
+$('#cancel-bulk').onclick = () => { bulkPanelEl.hidden = true }
+$('#apply-bulk').onclick = () => {
+  const parsed = parseBulkSamples(bulkInputEl.value)
+  if (!parsed.length) return setStatus('Could not detect Input / Output blocks.')
+  tests.push(...parsed)
+  const saved = save('tests', tests)
+  bulkInputEl.value = ''
+  bulkPanelEl.hidden = true
+  renderTests()
+  const count = `${parsed.length} ${parsed.length === 1 ? 'test' : 'tests'}`
+  setStatus(saved
+    ? `Imported ${count}.`
+    : `Imported ${count}. Too large to keep after a reload.`)
 }
 
 $('#run').onclick = () => { if (busy) stopActiveRun(); else runCode() }
