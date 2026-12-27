@@ -604,3 +604,9 @@ test('on a phone, Run turns into Stop in the run bar, and Jump to line opens the
   await expect(page.locator('.cm-content')).toBeVisible()
   await expect(page.locator('.cm-content')).toBeFocused()
 })
+
+test('Run all tests with no tests gives feedback', async ({ page }) => {
+  await open(page, 'js', PROGRAMS.js.good, [])
+  await page.keyboard.press('Control+Shift+Enter')
+  await expect(page.locator('#status')).toHaveText('No sample tests yet. Use + Add test or Paste samples.')
+})
