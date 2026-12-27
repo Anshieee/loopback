@@ -591,8 +591,9 @@ $('#add-test').onclick = () => {
 const langSelect = $<HTMLSelectElement>('#lang')
 langSelect.replaceChildren(...LANGS.map((l) => new Option(NAMES[l], l)))
 langSelect.onchange = () => setLang(langSelect.value as Lang)
+// A modal dialog (the scratchpad) owns the keyboard, so Ctrl+Enter typed there must not run the code behind it.
 document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.defaultPrevented) { e.preventDefault(); if (e.shiftKey) runTests(); else runCode() }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.defaultPrevented && !document.querySelector(':modal')) { e.preventDefault(); if (e.shiftKey) runTests(); else runCode() }
 })
 if (/Mac|iPhone|iPad/.test(navigator.platform)) for (const k of document.querySelectorAll('kbd')) k.textContent = k.textContent!.replace('Ctrl', '⌘')
 
@@ -607,6 +608,57 @@ $<HTMLButtonElement>('#share').onclick = async (e) => {
     button.textContent = 'Link is in the address bar'
   }
   setTimeout(() => { button.textContent = 'Copy share link' }, 2000)
+}
+
+const scratchpadDialog = $<HTMLDialogElement>('#scratchpad-dialog')
+const scratchpadEl = $<HTMLTextAreaElement>('#scratchpad')
+const stopwatchDisplay = $('#stopwatch-display')
+const stopwatchToggleBtn = $<HTMLButtonElement>('#stopwatch-toggle')
+let swElapsedMs = 0
+let swStartedAt: number | null = null
+let swTimer: number | undefined
+
+function renderStopwatch() {
+  const totalSec = Math.floor((swElapsedMs + (swStartedAt !== null ? performance.now() - swStartedAt : 0)) / 1000)
+  const hrs = Math.floor(totalSec / 3600)
+  const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0')
+  const secs = String(totalSec % 60).padStart(2, '0')
+  stopwatchDisplay.textContent = hrs > 0 ? `${hrs}:${mins}:${secs}` : `${mins}:${secs}`
+  stopwatchToggleBtn.textContent = swStartedAt !== null ? 'Pause' : swElapsedMs > 0 ? 'Resume' : 'Start'
+}
+
+stopwatchToggleBtn.onclick = () => {
+  if (swStartedAt !== null) {
+    swElapsedMs += performance.now() - swStartedAt
+    swStartedAt = null
+    clearInterval(swTimer)
+  } else {
+    swStartedAt = performance.now()
+    swTimer = window.setInterval(renderStopwatch, 250)
+  }
+  renderStopwatch()
+}
+
+$('#stopwatch-reset').onclick = () => {
+  swStartedAt = null
+  swElapsedMs = 0
+  clearInterval(swTimer)
+  renderStopwatch()
+}
+
+scratchpadEl.value = load<string>('scratchpad', '')
+scratchpadEl.oninput = () => { $('#scratchpad-unsaved').hidden = save('scratchpad', scratchpadEl.value) }
+renderStopwatch()
+
+$('#scratchpad-button').onclick = () => {
+  scratchpadDialog.showModal()
+  scratchpadEl.focus()
+}
+$('#close-scratchpad').onclick = () => scratchpadDialog.close()
+// Close on a backdrop click only. Clicks on the dialog's padding also target the dialog, so check the position.
+scratchpadDialog.onclick = (e) => {
+  const r = scratchpadDialog.getBoundingClientRect()
+  if (e.target === scratchpadDialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) scratchpadDialog.close()
 }
 
 // A share link overrides what this browser had saved.

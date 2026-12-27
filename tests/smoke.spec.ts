@@ -261,6 +261,41 @@ test('light theme and code font size, kept after a reload', async ({ page }) => 
   expect(await bg()).toBe('rgb(245, 248, 251)')
 })
 
+test('scratchpad notes persist across reload and stopwatch counts and resets cleanly', async ({ page }) => {
+  await open(page, 'js', 'print(1)', [])
+  await page.getByRole('button', { name: 'Scratchpad' }).click()
+  await page.locator('#scratchpad').fill('O(N log N) DP transition')
+  await page.locator('#scratchpad').press('Control+Enter')
+  await page.locator('#scratchpad-dialog').click({ position: { x: 4, y: 4 } }) // the dialog's padding, not the backdrop
+  await expect(page.locator('#scratchpad-dialog')).toBeVisible()
+  await page.locator('#stopwatch-toggle').click()
+  await expect(page.locator('#stopwatch-display')).not.toHaveText('00:00')
+  await page.locator('#stopwatch-toggle').click()
+  await expect(page.locator('#stopwatch-toggle')).toHaveText('Resume')
+  await page.locator('#stopwatch-reset').click()
+  await expect(page.locator('#stopwatch-display')).toHaveText('00:00')
+  await expect(page.locator('#run-verdict')).toBeEmpty() // Control+Enter in the scratchpad did not run the code
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Scratchpad' }).click()
+  await expect(page.locator('#scratchpad')).toHaveValue('O(N log N) DP transition')
+})
+
+test('scratchpad says when the notes are too large to save', async ({ page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'loopback:scratchpad') throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      setItem.call(this, key, value)
+    }
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Scratchpad' }).click()
+  await expect(page.locator('#scratchpad-unsaved')).toBeHidden()
+  await page.locator('#scratchpad').fill('O(N) two pointers')
+  await expect(page.locator('#scratchpad-unsaved')).toBeVisible()
+})
+
 test('compile errors show inline editor markers and jump to error line, then clear when fixed', async ({ page }) => {
   // Warning on line 2 precedes error on line 3: Jump must target the first error (line 3), not the warning.
   await open(page, 'cpp', 'int main() {\n    int unused = 0;\n    return x;\n}\n', [])
