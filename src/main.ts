@@ -1174,7 +1174,7 @@ document.addEventListener('keydown', (e) => {
     else openPalette()
     return
   }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b' && !e.shiftKey) {
+  if (mod && !e.shiftKey && !e.altKey && !e.defaultPrevented && e.key.toLowerCase() === 'b') {
     e.preventDefault()
     setZenMode(workbenchEl.dataset.zen !== 'true')
     return

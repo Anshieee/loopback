@@ -604,3 +604,19 @@ test('on a phone, Run turns into Stop in the run bar, and Jump to line opens the
   await expect(page.locator('.cm-content')).toBeVisible()
   await expect(page.locator('.cm-content')).toBeFocused()
 })
+
+test('on a Mac, Ctrl+B in the editor does not toggle Zen mode, while Meta+B does', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true })
+    Object.defineProperty(navigator, 'userAgentData', { value: { platform: 'macOS' }, configurable: true })
+  })
+  await open(page, 'js', 'ab', [])
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Control+b')
+  await expect(page.locator('.workbench')).toHaveAttribute('data-zen', 'false')
+  await page.keyboard.type('X')
+  await expect(page.locator('.cm-content')).toHaveText('aXb')
+  await page.keyboard.press('Meta+b')
+  await expect(page.locator('.workbench')).toHaveAttribute('data-zen', 'true')
+})
