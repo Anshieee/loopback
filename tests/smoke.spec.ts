@@ -682,3 +682,21 @@ test('Tab in the editor indents the line, and Escape then Tab leaves the editor'
   await expect(page.locator('.cm-content')).not.toBeFocused()
   await expect(page.locator('html')).toHaveClass(/kb-nav/)
 })
+
+test('desktop tabs support arrow keys and phone view buttons expose aria-pressed', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, 'js', PROGRAMS.js.good, [])
+  const splitTab = page.getByRole('tab', { name: 'Split' })
+  const testsTab = page.getByRole('tab', { name: /Sample tests/ })
+  await splitTab.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(testsTab).toHaveAttribute('aria-selected', 'true')
+  await expect(testsTab).toBeFocused()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('.mobile-seg-btn[data-mobile-view="tests"]').click()
+  await expect(page.locator('.mobile-seg-btn[data-mobile-view="tests"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.mobile-seg-btn[data-mobile-view="editor"]')).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.mobile-seg-btn[data-mobile-view="io"]')).toHaveAttribute('aria-pressed', 'false')
+})
