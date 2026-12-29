@@ -635,3 +635,9 @@ test('running code or tests exits Zen mode on desktop so results are visible', a
   await expect(verdict(page, 0)).toBeVisible()
   await expect(verdict(page, 0)).toHaveText('Accepted')
 })
+
+test('Run all tests with no tests gives feedback', async ({ page }) => {
+  await open(page, 'js', PROGRAMS.js.good, [])
+  await page.keyboard.press('Control+Shift+Enter')
+  await expect(page.locator('#status')).toHaveText('No sample tests yet. Use + Add test or Paste samples.')
+})

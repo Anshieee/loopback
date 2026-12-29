@@ -668,7 +668,12 @@ async function runCode() {
 }
 
 async function runTests(indices = tests.map((_, i) => i)) {
-  if (busy || !indices.length) return
+  if (busy) return
+  if (!indices.length) {
+    showResults('tests')
+    setStatus('No sample tests yet. Use + Add test or Paste samples.')
+    return
+  }
   stopRequested = false
   const seq = ++runSeq
   const runLang = lang
