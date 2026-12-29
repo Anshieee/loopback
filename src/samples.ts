@@ -12,14 +12,23 @@ export function parseBulkSamples(raw: string): SamplePair[] {
 
   const blocks: { kind: 'input' | 'output'; lines: string[] }[] = []
   let justOpenedHeader = false
+  let stopped = false
   for (const line of lines) {
     const match = line.trim().match(HEADER_RE)
     if (match) {
-      blocks.push({ kind: match[1].toLowerCase() as 'input' | 'output', lines: [] })
+      const kind = match[1].toLowerCase() as 'input' | 'output'
+      if (stopped && kind === 'output') continue // only an Input header ends a Note section
+      blocks.push({ kind, lines: [] })
       justOpenedHeader = true
+      stopped = false
       continue
     }
-    if (!blocks.length) continue
+    if (!blocks.length || stopped) continue
+    // Codeforces puts a "Note" section after the examples: skip it until the next Input header.
+    if (/^(?:notes?|explanation):?$/i.test(line.trim())) {
+      stopped = true
+      continue
+    }
     // Codeforces places a "Copy" button inside each sample header, which browser selection often puts on its own line.
     if (justOpenedHeader && line.trim() === 'Copy') {
       justOpenedHeader = false
