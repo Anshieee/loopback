@@ -682,3 +682,15 @@ test('Tab in the editor indents the line, and Escape then Tab leaves the editor'
   await expect(page.locator('.cm-content')).not.toBeFocused()
   await expect(page.locator('html')).toHaveClass(/kb-nav/)
 })
+
+test('a11y: the language picker shows a focus ring for the keyboard, not for the mouse', async ({ page }) => {
+  await open(page, 'js', PROGRAMS.js.good, [])
+  const pill = page.locator('.lang-control')
+  const outline = () => pill.evaluate((el) => getComputedStyle(el).outlineStyle)
+  await page.keyboard.press('Tab')
+  await page.locator('#lang').focus()
+  expect(await outline()).not.toBe('none')
+  await page.locator('.lang-control .control-prefix').click()
+  await expect(page.locator('#lang')).toBeFocused()
+  expect(await outline()).toBe('none')
+})
