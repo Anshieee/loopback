@@ -975,10 +975,12 @@ function renderCommands(q: string) {
   const appendCmd = (cmd: Command) => {
     const i = idx++
     const li = document.createElement('li')
+    li.setAttribute('role', 'none')
     const btn = document.createElement('button')
     const checked = cmd.isActive ? cmd.isActive() : sessionSelectedCmds.has(cmd.id)
     const isDisabled = cmd.disabled?.() ?? false
     btn.type = 'button'
+    btn.id = `cmd-opt-${cmd.id}`
     btn.disabled = isDisabled
     btn.className = `cmd-item${i === cmdSelected ? ' selected' : ''}${checked ? ' is-checked' : ''}`
     btn.setAttribute('role', 'option')
@@ -1018,6 +1020,9 @@ function renderCommands(q: string) {
   }
 
   cmdList.replaceChildren(...nodes)
+  const activeCmd = filteredCmds[cmdSelected]
+  if (activeCmd) cmdSearch.setAttribute('aria-activedescendant', `cmd-opt-${activeCmd.id}`)
+  else cmdSearch.removeAttribute('aria-activedescendant')
   cmdList.querySelector('.cmd-item.selected')?.scrollIntoView({ block: 'nearest' })
 }
 
