@@ -16,13 +16,15 @@ export function parseBulkSamples(raw: string): SamplePair[] {
   for (const line of lines) {
     const match = line.trim().match(HEADER_RE)
     if (match) {
-      blocks.push({ kind: match[1].toLowerCase() as 'input' | 'output', lines: [] })
+      const kind = match[1].toLowerCase() as 'input' | 'output'
+      if (stopped && kind === 'output') continue // only an Input header ends a Note section
+      blocks.push({ kind, lines: [] })
       justOpenedHeader = true
       stopped = false
       continue
     }
     if (!blocks.length || stopped) continue
-    // Codeforces puts a "Note" section after the examples: skip it until the next header.
+    // Codeforces puts a "Note" section after the examples: skip it until the next Input header.
     if (/^(?:notes?|explanation):?$/i.test(line.trim())) {
       stopped = true
       continue

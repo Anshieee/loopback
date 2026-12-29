@@ -71,3 +71,11 @@ test('keeps data lines that only start with Note', () => {
   const raw = 'Input\nNote 5\nOutput\nNote 5\n'
   assert.deepEqual(parseBulkSamples(raw), [{ input: 'Note 5\n', expected: 'Note 5\n' }])
 })
+
+test('only an Input header ends a Note section', () => {
+  assert.deepEqual(parseBulkSamples('Input\n42\nNote\nignored\nOutput\nexplanation text\n'), [{ input: '42\n', expected: '' }])
+  assert.deepEqual(parseBulkSamples('Input\n3\nOutput\n6\nNote\nOutput\nnot a sample\nInput\n2\nOutput\n4\n'), [
+    { input: '3\n', expected: '6\n' },
+    { input: '2\n', expected: '4\n' },
+  ])
+})
