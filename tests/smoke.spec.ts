@@ -641,3 +641,19 @@ test('Run all tests with no tests gives feedback', async ({ page }) => {
   await page.keyboard.press('Control+Shift+Enter')
   await expect(page.locator('#status')).toHaveText('No sample tests yet. Use + Add test or Paste samples.')
 })
+
+test('on a Mac, Ctrl+B in the editor does not toggle Zen mode, while Meta+B does', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true })
+    Object.defineProperty(navigator, 'userAgentData', { value: { platform: 'macOS' }, configurable: true })
+  })
+  await open(page, 'js', 'ab', [])
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Control+b')
+  await expect(page.locator('.workbench')).toHaveAttribute('data-zen', 'false')
+  await page.keyboard.type('X')
+  await expect(page.locator('.cm-content')).toHaveText('aXb')
+  await page.keyboard.press('Meta+b')
+  await expect(page.locator('.workbench')).toHaveAttribute('data-zen', 'true')
+})
