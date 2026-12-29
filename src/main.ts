@@ -913,12 +913,16 @@ let cmdSelected = 0
 let filteredCmds: Command[] = []
 const sessionSelectedCmds = new Set<string>()
 
+const platformHint = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.userAgent
+const isMac = /Mac|iPhone|iPad/i.test(platformHint)
+const MOD_KEY = isMac ? '⌘' : 'Ctrl'
+
 const getCommands = (): Command[] => [
   // Most Used & Important
-  { id: 'run', label: 'Run with Standard Input (Ctrl + Enter)', category: 'Execute', pinned: true, run: () => runCode() },
-  { id: 'run-all', label: 'Run All Sample Tests (Ctrl + Shift + Enter)', category: 'Execute', pinned: true, run: () => runTests() },
+  { id: 'run', label: `Run with Standard Input (${MOD_KEY} + Enter)`, category: 'Execute', pinned: true, run: () => runCode() },
+  { id: 'run-all', label: `Run All Sample Tests (${MOD_KEY} + Shift + Enter)`, category: 'Execute', pinned: true, run: () => runTests() },
   { id: 'stop', label: 'Stop the Running Program', category: 'Execute', pinned: true, disabled: () => !busy || !activeRunLang || !canStop(activeRunLang), run: () => stopActiveRun() },
-  { id: 'zen', label: 'Toggle Zen Focus Mode (Ctrl + B)', category: 'Layout', pinned: true, isActive: () => workbenchEl.dataset.zen === 'true', run: () => setZenMode(workbenchEl.dataset.zen !== 'true') },
+  { id: 'zen', label: `Toggle Zen Focus Mode (${MOD_KEY} + B)`, category: 'Layout', pinned: true, isActive: () => workbenchEl.dataset.zen === 'true', run: () => setZenMode(workbenchEl.dataset.zen !== 'true') },
   { id: 'share', label: 'Copy Share Link', category: 'Share', pinned: true, run: () => $('#share').click() },
   { id: 'snippets', label: 'Open Snippets', category: 'Editor', run: () => { cmdDialog.close(); $('#snippets-button').click() } },
   { id: 'scratchpad', label: 'Open Scratchpad & Problem Timer', category: 'Tools', run: () => { cmdDialog.close(); $('#scratchpad-button').click() } },
@@ -1198,9 +1202,10 @@ document.addEventListener('keydown', (e) => {
   }
 })
 
-const platformHint = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.userAgent
-const isMac = /Mac|iPhone|iPad/i.test(platformHint)
-if (isMac) for (const k of document.querySelectorAll('kbd')) k.textContent = k.textContent!.replace('Ctrl', '⌘')
+if (isMac) {
+  for (const k of document.querySelectorAll('kbd')) k.textContent = k.textContent!.replace('Ctrl', '⌘')
+  for (const el of document.querySelectorAll('[title]')) el.setAttribute('title', el.getAttribute('title')!.replace('Ctrl', '⌘'))
+}
 
 const SHARE_ICON_LINK = '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
 const SHARE_ICON_OK = '<polyline points="20 6 9 17 4 12"/>'

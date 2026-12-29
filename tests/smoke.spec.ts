@@ -657,3 +657,13 @@ test('on a Mac, Ctrl+B in the editor does not toggle Zen mode, while Meta+B does
   await page.keyboard.press('Meta+b')
   await expect(page.locator('.workbench')).toHaveAttribute('data-zen', 'true')
 })
+
+test('on a Mac, tooltips and command palette labels use ⌘ instead of Ctrl', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgentData', { value: { platform: 'macOS' }, configurable: true })
+  })
+  await open(page, 'js', PROGRAMS.js.good, [])
+  await expect(page.locator('#run')).toHaveAttribute('title', 'Compile and run (⌘ + Enter)')
+  await page.locator('#cmd-trigger').click()
+  await expect(page.getByRole('option', { name: 'Run with Standard Input (⌘ + Enter)' })).toBeVisible()
+})
