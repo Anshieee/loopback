@@ -536,6 +536,7 @@ function setBusy(on: boolean, runningLang = activeRunLang) {
 // Switch to where a run's results appear (I/O for Run, the tests for Run tests), on mobile and on the desktop tabs.
 function showResults(panel: 'io' | 'tests') {
   setMobileView(panel)
+  if (workbenchEl.dataset.zen === 'true' && matchMedia('(min-width: 768px)').matches) setZenMode(false)
   if (workbenchEl.dataset.rightTab !== 'all' && workbenchEl.dataset.rightTab !== panel) setRightTab(panel)
 }
 
