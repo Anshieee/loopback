@@ -695,6 +695,7 @@ test('desktop tabs support arrow keys and phone view buttons expose aria-pressed
   await expect(testsTab).toBeFocused()
 
   await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.mobile-seg-btn[data-mobile-view="editor"]')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('.mobile-seg-btn[data-mobile-view="tests"]').click()
   await expect(page.locator('.mobile-seg-btn[data-mobile-view="tests"]')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.mobile-seg-btn[data-mobile-view="editor"]')).toHaveAttribute('aria-pressed', 'false')
