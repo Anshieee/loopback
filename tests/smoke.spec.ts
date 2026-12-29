@@ -604,3 +604,16 @@ test('on a phone, Run turns into Stop in the run bar, and Jump to line opens the
   await expect(page.locator('.cm-content')).toBeVisible()
   await expect(page.locator('.cm-content')).toBeFocused()
 })
+
+test('command palette exposes combobox aria-activedescendant for screen readers', async ({ page }) => {
+  await open(page, 'js', PROGRAMS.js.good, [])
+  await page.keyboard.press('Control+k')
+  const search = page.locator('#cmd-search')
+  await expect(search).toHaveAttribute('role', 'combobox')
+  await search.press('ArrowDown')
+  const activeId = await search.getAttribute('aria-activedescendant')
+  expect(activeId).toBeTruthy()
+  await expect(page.locator(`#${activeId}`)).toHaveAttribute('aria-selected', 'true')
+  await search.fill('zzzz-no-such-command-zzzz')
+  await expect(search).not.toHaveAttribute('aria-activedescendant')
+})

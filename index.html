@@ -266,7 +266,7 @@
     <!-- Multi-Select Command Palette (Ctrl + K · Esc to close) -->
     <dialog id="command-palette" class="glass-dialog" aria-label="Command palette">
       <div class="cmd-head">
-        <input type="text" id="cmd-search" placeholder="Filter commands, studio styles, font size… (Esc to close)" aria-label="Filter commands" autocomplete="off" />
+        <input type="text" id="cmd-search" role="combobox" aria-controls="cmd-list" aria-expanded="true" aria-autocomplete="list" placeholder="Filter commands, studio styles, font size… (Esc to close)" aria-label="Filter commands" autocomplete="off" />
         <kbd>Esc</kbd>
       </div>
       <ul id="cmd-list" class="cmd-list" role="listbox"></ul>
