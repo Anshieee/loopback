@@ -50,3 +50,24 @@ test('strips Codeforces/AtCoder Copy button text without stripping Copy inside s
     { input: '4 5\n', expected: '9\n' },
   ])
 })
+
+test('drops a Codeforces Note section after the last output', () => {
+  const raw = 'Input\n3\n1 2 3\nOutput\n6\nNote\nIn the first test case the answer is 1+2+3.\n'
+  assert.deepEqual(parseBulkSamples(raw), [{ input: '3\n1 2 3\n', expected: '6\n' }])
+  for (const heading of ['Notes', 'Explanation', '  NOTE:  ']) {
+    assert.deepEqual(parseBulkSamples(`Input\n3\nOutput\n6\n${heading}\nsome text\n`), [{ input: '3\n', expected: '6\n' }])
+  }
+})
+
+test('a note between two samples changes neither sample', () => {
+  const raw = 'Input\n3\n1 2 3\nOutput\n6\nNote\nThe sum is 6.\n\nInput\n2\n4 5\nOutput\n9\n'
+  assert.deepEqual(parseBulkSamples(raw), [
+    { input: '3\n1 2 3\n', expected: '6\n' },
+    { input: '2\n4 5\n', expected: '9\n' },
+  ])
+})
+
+test('keeps data lines that only start with Note', () => {
+  const raw = 'Input\nNote 5\nOutput\nNote 5\n'
+  assert.deepEqual(parseBulkSamples(raw), [{ input: 'Note 5\n', expected: 'Note 5\n' }])
+})

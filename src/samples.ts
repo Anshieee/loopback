@@ -22,8 +22,8 @@ export function parseBulkSamples(raw: string): SamplePair[] {
       continue
     }
     if (!blocks.length || stopped) continue
-    // Codeforces appends a "Note" section after the last example output.
-    if (blocks[blocks.length - 1].kind === 'output' && /^Note:?$/i.test(line.trim())) {
+    // Codeforces puts a "Note" section after the examples: skip it until the next header.
+    if (/^(?:notes?|explanation):?$/i.test(line.trim())) {
       stopped = true
       continue
     }
