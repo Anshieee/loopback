@@ -667,3 +667,18 @@ test('on a Mac, tooltips and command palette labels use ⌘ instead of Ctrl', as
   await page.locator('#cmd-trigger').click()
   await expect(page.getByRole('option', { name: 'Run with Standard Input (⌘ + Enter)' })).toBeVisible()
 })
+
+test('Tab in the editor indents the line, and Escape then Tab leaves the editor', async ({ page }) => {
+  await open(page, 'js', 'x', [])
+  await page.locator('.cm-content').click()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.cm-content')).toBeFocused()
+  expect(await page.locator('.cm-line').first().evaluate((el) => el.textContent)).toBe('    x')
+  await expect(page.locator('html')).not.toHaveClass(/kb-nav/)
+  await page.keyboard.press('Shift+Tab')
+  expect(await page.locator('.cm-line').first().evaluate((el) => el.textContent)).toBe('x')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.cm-content')).not.toBeFocused()
+  await expect(page.locator('html')).toHaveClass(/kb-nav/)
+})

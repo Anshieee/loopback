@@ -1,5 +1,6 @@
 import './style.css'
 import { basicSetup } from 'codemirror'
+import { indentWithTab } from '@codemirror/commands'
 import { EditorView, keymap } from '@codemirror/view'
 import { Compartment, Prec, EditorState } from '@codemirror/state'
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
@@ -332,6 +333,7 @@ const view = new EditorView({
       { key: 'Mod-Enter', run: () => { jumpButton($('#run')); runCode(); return true }, shift: () => { jumpButton($('#run-all')); runTests(); return true } },
     ])),
     basicSetup,
+    keymap.of([indentWithTab]), // Tab indents; Escape then Tab still moves focus out (CodeMirror's tab focus mode)
     lintGutter(),
     indentUnit.of('    '),
     language.of(languageFor(lang)),
@@ -1178,8 +1180,8 @@ window.addEventListener('pointerdown', () => {
   document.documentElement.classList.remove('kb-nav')
 }, { capture: true })
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Tab') document.documentElement.classList.add('kb-nav')
-}, { capture: true })
+  if (e.key === 'Tab' && !e.defaultPrevented) document.documentElement.classList.add('kb-nav') // not when the editor used Tab to indent
+})
 
 document.addEventListener('keydown', (e) => {
   const mod = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey
