@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseCompileErrors } from './diagnostics.ts'
+import { Text } from '@codemirror/state'
+import { parseCompileErrors, toCodeMirrorDiagnostics } from './diagnostics.ts'
 
 test('parses clang C/C++ errors with line and column', () => {
   const err = `main.cpp:5:12: error: use of undeclared identifier 'x'\n    return x;\n           ^\n1 error generated.`
@@ -88,4 +89,33 @@ test('parses PHP parse errors', () => {
 
 test('returns empty list when no location matches (e.g. V8 bare SyntaxError)', () => {
   assert.deepEqual(parseCompileErrors('js', 'SyntaxError: Unexpected token \'{\''), [])
+})
+
+test('toCodeMirrorDiagnostics maps line/col, indentation, clamping, and empty lines', () => {
+  const doc = Text.of([
+    '    const a = 1;', // line 1: 0..16, first non-space at 4
+    '',                 // line 2: 17..17
+    'return x;',        // line 3: 18..27
+  ])
+
+  const diags = toCodeMirrorDiagnostics(doc, [
+    // Line and column: covers the single character at column 8 ('x' at offset 25)
+    { line: 3, col: 8, severity: 'error', message: 'undeclared x' },
+    // No column: skips leading spaces
+    { line: 1, severity: 'warning', message: 'unused a' },
+    // Line past end of document: clamps to last line
+    { line: 99, severity: 'error', message: 'past eof' },
+    // Column past end of line: covers the last character of the line
+    { line: 3, col: 50, severity: 'error', message: 'past eol' },
+    // Empty line: empty range, no throw
+    { line: 2, col: 3, severity: 'warning', message: 'empty line' },
+  ])
+
+  assert.deepEqual(diags, [
+    { from: doc.line(3).from + 7, to: doc.line(3).from + 8, severity: 'error', message: 'undeclared x' },
+    { from: doc.line(1).from + 4, to: doc.line(1).to, severity: 'warning', message: 'unused a' },
+    { from: doc.line(3).from, to: doc.line(3).to, severity: 'error', message: 'past eof' },
+    { from: doc.line(3).to - 1, to: doc.line(3).to, severity: 'error', message: 'past eol' },
+    { from: doc.line(2).from, to: doc.line(2).from, severity: 'warning', message: 'empty line' },
+  ])
 })
